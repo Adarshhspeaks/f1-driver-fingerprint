@@ -1,0 +1,112 @@
+import json, os, time
+from functools import lru_cache
+
+import pandas as pd
+import requests
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from sklearn.ensemble import RandomForestClassifier
+
+API = "https://api.openf1.org/v1/"
+NUMBERS = {"VER": 1, "PER": 11}
+app = FastAPI()
+data = pd.read_csv("laps.csv")
+features = [c for c in data.columns if c not in ("driver", "race")]
+
+
+def fetch(query):
+    """Same cache as f1_fingerprint.py, so most data is already on disk."""
+    path = os.path.join("cache", "".join(c if c.isalnum() else "_" for c in query) + ".json")
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    time.sleep(2.1)
+    response = requests.get(API + query, timeout=60)
+    response.raise_for_status()
+    result = response.json()
+    with open(path, "w") as f:
+        json.dump(result, f)
+    return result
+
+
+def stamp(values):
+    return pd.to_datetime(values, format="ISO8601")
+
+
+@lru_cache
+def race_laps(race):
+    """Rebuild the laps in the same order as laps.csv."""
+    keys = {s["location"]: s["session_key"]
+            for s in fetch("sessions?year=2024&session_name=Qualifying")}
+    if race not in set(data.race) or race not in keys:
+        raise HTTPException(404, "Unknown race")
+    key, laps, cars = keys[race], {}, {}
+    for d, n in NUMBERS.items():
+        query = f"session_key={key}&driver_number={n}"
+        laps[d] = [l for l in fetch("laps?" + query)
+                   if l["lap_duration"] and l["date_start"] and not l["is_pit_out_lap"]]
+        cars[d] = pd.DataFrame(fetch("car_data?" + query))
+        cars[d]["date"] = stamp(cars[d]["date"])
+        cars[d] = cars[d].sort_values("date")
+    best = min(l["lap_duration"] for d in NUMBERS for l in laps[d])
+    out = {}
+    for d in NUMBERS:
+        out[d] = []
+        for l in laps[d]:
+            begin = stamp(l["date_start"])
+            end = begin + pd.Timedelta(seconds=l["lap_duration"])
+            tel = cars[d][(cars[d].date >= begin) & (cars[d].date < end)]
+            if l["lap_duration"] <= best * 1.07 and len(tel) >= 100:
+                out[d].append({"lap": l, "tel": tel, "key": key, "begin": begin, "end": end})
+    return out
+
+
+@lru_cache
+def predictions(race):
+    """Train without this race, then predict its laps."""
+    centred = data[features] - data.groupby("race")[features].transform("mean")
+    train = data.race != race
+    model = RandomForestClassifier(n_estimators=300, min_samples_leaf=3,
+                                   class_weight="balanced", random_state=42)
+    model.fit(centred[train], data.driver[train])
+    probs = model.predict_proba(centred[~train])
+    rows = data[~train]
+    return {d: [dict(zip(model.classes_, map(float, p)))
+                for p, name in zip(probs, rows.driver) if name == d] for d in NUMBERS}
+
+
+@app.get("/")
+def home():
+    return FileResponse("index.html")
+
+
+@app.get("/api/races")
+def races():
+    return list(data.race.unique())
+
+
+@app.get("/api/race/{race}")
+def race_info(race: str):
+    return {d: [{"number": x["lap"]["lap_number"], "time": x["lap"]["lap_duration"]} for x in v]
+            for d, v in race_laps(race).items()}
+
+
+@app.get("/api/lap/{race}/{driver}/{i}")
+def lap(race: str, driver: str, i: int):
+    laps = race_laps(race).get(driver, [])
+    if not 0 <= i < len(laps):
+        raise HTTPException(404, "Unknown lap")
+    x = laps[i]
+    fmt = "%Y-%m-%dT%H:%M:%S.%f"
+    path = fetch(f"location?session_key={x['key']}&driver_number={NUMBERS[driver]}"
+                 f"&date>{x['begin'].strftime(fmt)}&date<{x['end'].strftime(fmt)}")
+    tel = x["tel"]
+    seconds = lambda dates: [(t - x["begin"]).total_seconds() for t in dates]
+    return {
+        "duration": x["lap"]["lap_duration"],
+        "t": seconds(tel.date),
+        "speed": tel.speed.tolist(), "throttle": tel.throttle.tolist(),
+        "brake": tel.brake.tolist(), "gear": tel.n_gear.tolist(),
+        "path": [[s, p["x"], p["y"]] for s, p in zip(seconds(stamp([p["date"] for p in path])), path)],
+        "guess": predictions(race)[driver][i],
+    }

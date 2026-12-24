@@ -1,53 +1,91 @@
 """Guess the driver (teammates) from one lap of F1 telemetry.
-Install: pip install fastf1 pandas scikit-learn matplotlib
+Install: pip install requests pandas scikit-learn matplotlib
 Run:     python f1_fingerprint.py
 """
+import json
 import os
+import time
 
-import fastf1
 import matplotlib.pyplot as plt
 import pandas as pd
+import requests
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_matrix
 from sklearn.model_selection import LeaveOneGroupOut, cross_val_predict
 
 YEAR = 2024
 DRIVERS = ["VER", "PER"]
-RACES = ["Bahrain", "Saudi Arabia", "Australia", "Japan", "Miami",
-         "Spain", "Austria", "Great Britain", "Hungary", "Italy",
-         "Singapore", "Abu Dhabi"]
+NUMBERS = {"VER": 1, "PER": 11}
+API = "https://api.openf1.org/v1/"
 
 os.makedirs("cache", exist_ok=True)
-fastf1.Cache.enable_cache("cache")
+
+
+def fetch(query):
+    """Download from OpenF1 once, then reuse the saved copy."""
+    safe = "".join(c if c.isalnum() else "_" for c in query)
+    path = os.path.join("cache", safe + ".json")
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    for attempt in range(5):
+        time.sleep(2.1)  # free limit: 30 requests per minute
+        response = requests.get(API + query, timeout=60)
+        if response.status_code != 429:
+            break
+        time.sleep(30)
+    response.raise_for_status()
+    result = response.json()
+    with open(path, "w") as f:
+        json.dump(result, f)
+    return result
 
 
 def lap_features(tel):
     """Turn one lap of telemetry into a few numbers."""
-    throttle = tel["Throttle"]
-    brake = tel["Brake"].astype(bool)
+    throttle = tel["throttle"]
+    brake = tel["brake"] > 0
     return {
         "full_throttle": (throttle >= 98).mean(),
         "part_throttle": ((throttle > 5) & (throttle < 98)).mean(),
         "coasting": ((throttle <= 5) & ~brake).mean(),
         "braking": brake.mean(),
         "brake_presses": (brake.astype(int).diff() == 1).sum(),
-        "min_speed": tel["Speed"].min(),
-        "mean_speed": tel["Speed"].mean(),
-        "max_speed": tel["Speed"].max(),
-        "mean_rpm": tel["RPM"].mean(),
-        "gear_changes": (tel["nGear"].diff().fillna(0) != 0).sum(),
+        "min_speed": tel["speed"].min(),
+        "mean_speed": tel["speed"].mean(),
+        "max_speed": tel["speed"].max(),
+        "mean_rpm": tel["rpm"].mean(),
+        "gear_changes": (tel["n_gear"].diff().fillna(0) != 0).sum(),
     }
 
 
 rows = []
-for race in RACES:
+for session in fetch(f"sessions?year={YEAR}&session_name=Qualifying"):
+    key = session["session_key"]
+    race = session["location"]
     try:
-        session = fastf1.get_session(YEAR, race, "Q")
-        session.load(weather=False)
+        print(f"Loading {race}...")
+        laps, cars = {}, {}
         for driver in DRIVERS:
-            laps = session.laps.pick_drivers(driver).pick_wo_box().pick_quicklaps()
-            for _, lap in laps.iterlaps():
-                row = lap_features(lap.get_car_data())
+            query = f"session_key={key}&driver_number={NUMBERS[driver]}"
+            laps[driver] = [lap for lap in fetch("laps?" + query)
+                            if lap["lap_duration"] and lap["date_start"]
+                            and not lap["is_pit_out_lap"]]
+            tel = pd.DataFrame(fetch("car_data?" + query))
+            tel["date"] = pd.to_datetime(tel["date"], format="ISO8601")
+            cars[driver] = tel.sort_values("date")
+        best = min(lap["lap_duration"] for d in DRIVERS for lap in laps[d])
+        for driver in DRIVERS:
+            for lap in laps[driver]:
+                if lap["lap_duration"] > best * 1.07:  # skip slow laps
+                    continue
+                begin = pd.to_datetime(lap["date_start"], format="ISO8601")
+                end = begin + pd.Timedelta(seconds=lap["lap_duration"])
+                date = cars[driver]["date"]
+                tel = cars[driver][(date >= begin) & (date < end)]
+                if len(tel) < 100:
+                    continue
+                row = lap_features(tel)
                 row.update(driver=driver, race=race)
                 rows.append(row)
     except Exception as error:

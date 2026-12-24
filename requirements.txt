@@ -1,4 +1,6 @@
-fastf1
+requests
 pandas
 scikit-learn
 matplotlib
+fastapi
+uvicorn
