@@ -1,16 +1,36 @@
 # F1 Driver Fingerprint (Apex ID)
 
+[![CI](https://github.com/Adarshhspeaks/f1-driver-fingerprint/actions/workflows/ci.yml/badge.svg)](https://github.com/Adarshhspeaks/f1-driver-fingerprint/actions/workflows/ci.yml)
+
+**Live Demo:** [https://f1-driver-fingerprint.onrender.com/](https://f1-driver-fingerprint.onrender.com/)
+
+> Note: Hosted on a free Render instance that sleeps when idle, so the first load can be slow while the server wakes up.
+
 Can a machine learning model tell Max Verstappen (`VER`) from Sergio Pérez (`PER`) using only one qualifying lap of 2024 telemetry?
 
 This project pairs a Python telemetry/ML pipeline (`f1_fingerprint.py` + FastAPI `api.py`) with a broadcast-style React replay dashboard (`web/`).
 
 ## Screenshots
 
-> Run the app locally (see [Run Locally](#run-locally)) to explore:
-> - **Hero**: Full-screen header with animated SVG track outline from real API path data and animated count-up stats.
-> - **Broadcast Telemetry Replay**: Desktop 3-column layout (Timing Tower · `70vh` Track Map · Live HUD) with smooth `requestAnimationFrame` interpolation, discrete `ON`/`OFF` brake indicator, path-based live track gap, scrub bar, and `0.5x`/`1x`/`2x` playback.
-> - **Telemetry Charts & Speed Delta**: Interactive `Speed`, `Throttle`, `Brake`, and `Gear` charts with hover inspection and click-to-seek, plus a `VER − PER` speed difference chart over lap distance.
-> - **AI Verdict & "You vs AI"**: Scanning verdict reveal with low-confidence warning (`< 60%`), training-race feature comparison bars, a 10-round blind guessing game, and the Model Report.
+### Broadcast Telemetry Replay
+Timing tower with path-based live gap, glowing circuit replay with overlapping marker separation and fading trails, and synced live HUD (`speed`, `gear`, `throttle`, discrete `ON`/`OFF` `brake`).
+
+![Broadcast Telemetry Replay](docs/replay.png)
+
+### AI Verdict & Feature Comparison
+Unseen-circuit prediction with confidence meter (`Low confidence` below 60%), training-race feature comparison bars (descriptive comparison, not the model's exact decision path), and interactive telemetry charts.
+
+![AI Verdict and Feature Comparison](docs/ai-verdict.png)
+
+### You vs AI (10-Round Blind Game)
+Blind qualifying telemetry with driver name, team colours, and lap time hidden. Guess `VER` or `PER`, then compare your score against the model.
+
+![You vs AI Blind Telemetry Challenge](docs/you-vs-ai.png)
+
+### Model Report
+Leave-One-Race-Out evaluation metrics, confusion matrix, and limitations.
+
+![Model Report](docs/model-report.png)
 
 ## Architecture
 
