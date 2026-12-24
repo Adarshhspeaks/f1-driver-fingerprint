@@ -126,7 +126,13 @@ export default function App() {
       <Navbar view={view} onNavigate={navigate} />
 
       {view === 'home' && (
-        <Hero laps={laps} circuit={race} onEnterReplay={() => navigate('replay')} />
+        <Hero
+          laps={laps}
+          circuit={race}
+          races={races}
+          onEnterReplay={() => navigate('replay')}
+          onOpenYouVsAi={() => navigate('you-vs-ai')}
+        />
       )}
 
       {view === 'replay' && (
