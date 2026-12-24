@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
+import Navbar from './Navbar.jsx'
 import Hero from './Hero.jsx'
+import RoundPicker from './RoundPicker.jsx'
 import TimingTower from './TimingTower.jsx'
 import Track from './Track.jsx'
 import Hud from './Hud.jsx'
 import ReplayControls from './ReplayControls.jsx'
 import Chart from './Chart.jsx'
 import Verdict from './Verdict.jsx'
-import { CODES, DRIVERS, get } from './drivers.js'
+import HowItWorks from './HowItWorks.jsx'
+import { CODES, get } from './drivers.js'
 
 export default function App() {
   const [races, setRaces] = useState([])
@@ -79,36 +82,42 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [laps])
 
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal')
+    if (!els.length) return
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced || !('IntersectionObserver' in window)) {
+      els.forEach(el => el.classList.add('is-visible'))
+      return
+    }
+    const io = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            io.unobserve(entry.target)
+          }
+        }
+      },
+      { threshold: 0.1 }
+    )
+    els.forEach(el => io.observe(el))
+    return () => io.disconnect()
+  }, [laps])
+
   return (
     <>
-      <Hero />
+      <Navbar />
+      <Hero trackPath={laps?.VER?.path} circuit={race} />
       <main id="lab">
-        <div className="session-bar">
-          <div className="controls">
-            <label className="select-field">
-              <span>CIRCUIT</span>
-              <select
-                value={race}
-                onChange={e => { setInfo(null); setRace(e.target.value); e.target.blur() }}
-              >
-                {races.map(r => <option key={r}>{r}</option>)}
-              </select>
-            </label>
-            {info && CODES.map(d => (
-              <label key={d} className="select-field" style={{ color: DRIVERS[d].color }}>
-                <span>{d}</span>
-                <select
-                  value={pick[d]}
-                  onChange={e => { setPick({ ...pick, [d]: Number(e.target.value) }); e.target.blur() }}
-                >
-                  {info[d].map((l, i) => (
-                    <option key={i} value={i}>Lap {l.number} · {l.time.toFixed(3)}s</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
-        </div>
+        <RoundPicker
+          races={races}
+          race={race}
+          onSelectRace={r => { if (r !== race) { setInfo(null); setRace(r) } }}
+          info={info}
+          pick={pick}
+          onSelectLap={(d, i) => setPick(p => ({ ...p, [d]: i }))}
+        />
 
         {error ? (
           <p className="card">{error}</p>
@@ -116,7 +125,7 @@ export default function App() {
           <p className="card">Loading telemetry…</p>
         ) : (
           <>
-            <section className="broadcast-shell" aria-label="Broadcast telemetry dashboard">
+            <section className="broadcast-shell reveal" aria-label="Broadcast telemetry dashboard">
               <div className="broadcast-grid">
                 <TimingTower info={info} pick={pick} laps={laps} time={time} play={play} />
 
@@ -146,13 +155,15 @@ export default function App() {
 
             {show && <Verdict laps={laps} />}
 
-            <div className="grid">
+            <div className="grid reveal">
               {['speed', 'throttle', 'brake', 'gear'].map(n => (
                 <Chart key={n} name={n} laps={laps} time={time} />
               ))}
             </div>
           </>
         )}
+
+        <HowItWorks />
       </main>
     </>
   )
