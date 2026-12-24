@@ -262,7 +262,7 @@ export default function Hero({ laps, circuit, races = [], onEnterReplay, onOpenY
               Every lap leaves a <span>signature</span>
             </h1>
             <p className="cine-lead">
-              Two teammates. Identical machinery. Real 2024 qualifying telemetry fed into a Random Forest trained to identify the driver from an unseen circuit.
+              Two teammates. Same team. Real 2024 qualifying telemetry fed into a Random Forest trained to identify the driver from an unseen circuit.
             </p>
             <div className="cine-cta-row">
               <button type="button" className="btn-primary" onClick={onEnterReplay}>
