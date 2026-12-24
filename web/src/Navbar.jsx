@@ -1,23 +1,47 @@
-export default function Navbar() {
+const TABS = [
+  ['home', 'Home'],
+  ['replay', 'Replay'],
+  ['telemetry', 'Telemetry'],
+  ['you-vs-ai', 'You vs AI'],
+  ['model', 'Model'],
+]
+
+export default function Navbar({ view, onNavigate }) {
   return (
-    <nav className="top-nav" aria-label="Primary navigation">
+    <header className="top-nav">
       <div className="nav-inner">
-        <a className="nav-brand" href="#top">
-          <span className="brand-dot" aria-hidden="true" />
+        <a
+          className="nav-brand"
+          href="#home"
+          onClick={e => { e.preventDefault(); onNavigate('home') }}
+        >
+          <span className="brand-mark" aria-hidden="true" />
           APEX <span>ID</span>
         </a>
-        <div className="nav-links">
-          <a href="#lab">Lab</a>
-          <a href="#how-it-works">How it works</a>
-          <a
-            href="https://github.com/Adarshhspeaks/f1-driver-fingerprint"
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub
-          </a>
-        </div>
+
+        <nav className="nav-tabs" aria-label="Primary navigation">
+          {TABS.map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className={`nav-tab ${view === id ? 'is-active' : ''}`}
+              aria-current={view === id ? 'page' : undefined}
+              onClick={e => { e.preventDefault(); onNavigate(id) }}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+
+        <a
+          className="nav-gh"
+          href="https://github.com/Adarshhspeaks/f1-driver-fingerprint"
+          target="_blank"
+          rel="noreferrer"
+        >
+          GitHub ↗
+        </a>
       </div>
-    </nav>
+    </header>
   )
 }

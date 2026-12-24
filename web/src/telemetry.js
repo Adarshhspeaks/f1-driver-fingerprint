@@ -112,6 +112,22 @@ export function computeLiveGap(profiles, laps, time) {
   return { leader: 'PER', gap: Math.max(0, tVer - tLeadAtVer), sVer, sPer }
 }
 
+export function computeSectorWinners(laps, sectors = 3) {
+  if (!laps?.VER?.path?.length || !laps?.PER?.path?.length) return []
+  const verProf = buildDistanceProfile(laps.VER.path)
+  const perProf = buildDistanceProfile(laps.PER.path)
+  const out = []
+  for (let i = 0; i < sectors; i++) {
+    const f0 = i / sectors
+    const f1 = (i + 1) / sectors
+    const dtVer = verProf.timeAtDistance(f1 * verProf.total) - verProf.timeAtDistance(f0 * verProf.total)
+    const dtPer = perProf.timeAtDistance(f1 * perProf.total) - perProf.timeAtDistance(f0 * perProf.total)
+    const winner = dtVer <= dtPer ? 'VER' : 'PER'
+    out.push({ sector: i + 1, f0, f1, winner, delta: Math.abs(dtVer - dtPer) })
+  }
+  return out
+}
+
 export function formatLapTime(seconds) {
   if (seconds == null || Number.isNaN(seconds)) return '--:--.---'
   const mins = Math.floor(seconds / 60)
