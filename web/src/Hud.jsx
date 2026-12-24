@@ -51,12 +51,14 @@ export default function Hud({ laps, time }) {
                 <div className="pedal-row">
                   <div className="pedal-meta">
                     <span>BRK</span>
-                    <b>{tel.brake}%</b>
+                    <span className={`brake-badge ${tel.brake ? 'is-on' : 'is-off'}`}>
+                      {tel.brake ? 'ON' : 'OFF'}
+                    </span>
                   </div>
                   <div className="pedal-track">
                     <i
-                      className="pedal-fill brake"
-                      style={{ width: `${tel.brake}%` }}
+                      className={`pedal-fill brake ${tel.brake ? 'is-on' : ''}`}
+                      style={{ width: tel.brake ? '100%' : '0%' }}
                     />
                   </div>
                 </div>

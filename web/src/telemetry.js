@@ -41,17 +41,75 @@ export function samplePath(path, time, trailSeconds = 2.4) {
 
 export function sampleTelemetry(lap, time) {
   if (!lap || !lap.t || !lap.t.length) {
-    return { speed: 0, throttle: 0, brake: 0, gear: 0 }
+    return { speed: 0, throttle: 0, brake: false, gear: 0 }
   }
   const bracket = findBracket(lap.t, time, t => t)
-  if (!bracket) return { speed: 0, throttle: 0, brake: 0, gear: 0 }
+  if (!bracket) return { speed: 0, throttle: 0, brake: false, gear: 0 }
   const [lo, hi, alpha] = bracket
   const lerp = arr => arr[lo] + (arr[hi] - arr[lo]) * alpha
   const speed = Math.round(lerp(lap.speed))
   const throttle = Math.max(0, Math.min(100, Math.round(lerp(lap.throttle))))
-  const brake = Math.max(0, Math.min(100, Math.round(lerp(lap.brake))))
+  const brakeRaw = alpha < 0.5 ? lap.brake[lo] : lap.brake[hi]
+  const brake = brakeRaw > 0
   const gear = alpha < 0.5 ? lap.gear[lo] : lap.gear[hi]
   return { speed, throttle, brake, gear }
+}
+
+export function buildDistanceProfile(path) {
+  if (!path || path.length < 2) {
+    return {
+      total: 0,
+      distanceAtTime: () => 0,
+      timeAtDistance: () => 0,
+    }
+  }
+  const n = path.length
+  const s = new Float64Array(n)
+  for (let i = 1; i < n; i++) {
+    s[i] = s[i - 1] + Math.hypot(path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2])
+  }
+  const total = s[n - 1]
+
+  const distanceAtTime = time => {
+    const bracket = findBracket(path, time, p => p[0])
+    if (!bracket) return 0
+    const [lo, hi, alpha] = bracket
+    return s[lo] + (s[hi] - s[lo]) * alpha
+  }
+
+  const timeAtDistance = dist => {
+    if (dist <= 0) return path[0][0]
+    if (dist >= total) return path[n - 1][0]
+    let lo = 0
+    let hi = n - 1
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1
+      if (s[mid] <= dist) lo = mid
+      else hi = mid
+    }
+    const span = s[hi] - s[lo]
+    const alpha = span > 0 ? (dist - s[lo]) / span : 0
+    return path[lo][0] + (path[hi][0] - path[lo][0]) * alpha
+  }
+
+  return { total, distanceAtTime, timeAtDistance }
+}
+
+export function computeLiveGap(profiles, laps, time) {
+  if (!profiles?.VER || !profiles?.PER || !laps) {
+    return { leader: null, gap: 0 }
+  }
+  const tVer = Math.min(time, laps.VER.duration)
+  const tPer = Math.min(time, laps.PER.duration)
+  const sVer = profiles.VER.distanceAtTime(tVer)
+  const sPer = profiles.PER.distanceAtTime(tPer)
+
+  if (sVer >= sPer) {
+    const tLeadAtPer = profiles.VER.timeAtDistance(sPer)
+    return { leader: 'VER', gap: Math.max(0, tPer - tLeadAtPer), sVer, sPer }
+  }
+  const tLeadAtVer = profiles.PER.timeAtDistance(sVer)
+  return { leader: 'PER', gap: Math.max(0, tVer - tLeadAtVer), sVer, sPer }
 }
 
 export function formatLapTime(seconds) {
