@@ -355,6 +355,20 @@ select {
   margin-top: 16px;
 }
 
+.error-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top-color: var(--red);
+  color: #ffb4b4;
+}
+
+.error-card p {
+  margin: 0;
+}
+
 /* Broadcast Dashboard */
 .broadcast-shell {
   background: linear-gradient(180deg, rgba(18, 21, 29, 0.94), rgba(10, 12, 17, 0.98));

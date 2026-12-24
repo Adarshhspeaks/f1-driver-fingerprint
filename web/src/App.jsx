@@ -25,11 +25,12 @@ export default function App() {
   const [speed, setSpeed] = useState(1)
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
+  const [retryKey, setRetryKey] = useState(0)
   const fail = e => setError(e.message)
 
   useEffect(() => {
-    get('/api/races').then(r => { setRaces(r); setRace(r[0]) }).catch(fail)
-  }, [])
+    get('/api/races').then(r => { setRaces(r); setRace(prev => prev || r[0]) }).catch(fail)
+  }, [retryKey])
 
   useEffect(() => {
     if (!race) return
@@ -39,7 +40,7 @@ export default function App() {
       .then(i => { if (on) { setPick({ VER: 0, PER: 0 }); setInfo({ race, ...i }) } })
       .catch(e => on && fail(e))
     return () => { on = false }
-  }, [race])
+  }, [race, retryKey])
 
   useEffect(() => {
     if (!info) return
@@ -50,7 +51,7 @@ export default function App() {
       .then(([VER, PER]) => on && setLaps({ VER, PER }))
       .catch(e => on && fail(e))
     return () => { on = false }
-  }, [info, pick])
+  }, [info, pick, retryKey])
 
   const end = laps ? Math.max(laps.VER.duration, laps.PER.duration) : 0
 
@@ -123,7 +124,16 @@ export default function App() {
         />
 
         {error ? (
-          <p className="card">{error}</p>
+          <div className="card error-card" role="alert">
+            <p>{error}</p>
+            <button
+              type="button"
+              className="btn compact"
+              onClick={() => { setError(''); setRetryKey(k => k + 1) }}
+            >
+              Retry
+            </button>
+          </div>
         ) : !laps ? (
           <p className="card">Loading telemetry…</p>
         ) : (
