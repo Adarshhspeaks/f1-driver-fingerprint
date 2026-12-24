@@ -34,30 +34,32 @@ export default function ModelReport() {
 
         <div className="report-card">
           <h3>Confusion Matrix</h3>
-          <table className="cm-table" aria-label="Confusion matrix">
-            <thead>
-              <tr>
-                <th>Actual \ Predicted</th>
-                <th>VER</th>
-                <th>PER</th>
-                <th>Right / Wrong</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>VER (146)</th>
-                <td className="cm-hit">109</td>
-                <td className="cm-miss">37</td>
-                <td>109 right · 37 wrong</td>
-              </tr>
-              <tr>
-                <th>PER (114)</th>
-                <td className="cm-miss">32</td>
-                <td className="cm-hit">82</td>
-                <td>82 right · 32 wrong</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="cm-table" aria-label="Confusion matrix">
+              <thead>
+                <tr>
+                  <th>Actual \ Predicted</th>
+                  <th>VER</th>
+                  <th>PER</th>
+                  <th>Right / Wrong</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>VER (146)</th>
+                  <td className="cm-hit">109</td>
+                  <td className="cm-miss">37</td>
+                  <td>109 right · 37 wrong</td>
+                </tr>
+                <tr>
+                  <th>PER (114)</th>
+                  <td className="cm-miss">32</td>
+                  <td className="cm-hit">82</td>
+                  <td>82 right · 32 wrong</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p className="report-note">
             Limitations: pace differences, car setup choices, track evolution, and traffic can affect telemetry features alongside driving style.
           </p>

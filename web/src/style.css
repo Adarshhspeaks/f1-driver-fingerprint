@@ -15,6 +15,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 
 body {
   margin: 0;
+  overflow-x: clip;
   color: #f2f3f7;
   font: 15px/1.45 'Barlow', sans-serif;
   background-color: var(--bg);
@@ -1193,9 +1194,10 @@ select {
 
 .why-row-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: 4px 8px;
   font-size: 12px;
 }
 
@@ -1443,6 +1445,12 @@ select {
   color: #fff;
 }
 
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .cm-table {
   width: 100%;
   border-collapse: collapse;
@@ -1553,11 +1561,17 @@ select {
 }
 
 @media (max-width: 640px) {
-  .nav-inner { padding: 10px 16px; }
-  .nav-links { gap: 14px; }
-  .nav-links a { font-size: 12px; }
-  .hero-content, main { padding-left: 16px; padding-right: 16px; }
-  .stats { gap: 20px 28px; }
+  .nav-inner { padding: 10px 14px; }
+  .nav-links { gap: 12px; }
+  .nav-links a { font-size: 12px; letter-spacing: 0.8px; }
+  .hero-content, main { padding-left: 14px; padding-right: 14px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; }
+  .session-bar, .report-card, .game-card, .how-card, .verdict-body { padding: 14px; }
+  .tower-row { padding: 10px 12px; gap: 8px; }
+  .scoreboard { flex-wrap: wrap; }
+  .cm-table th, .cm-table td { padding: 7px 6px; font-size: 12px; }
+  .select-field select { max-width: 220px; }
+  .session-bar { min-width: 0; max-width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
