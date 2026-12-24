@@ -165,3 +165,87 @@ def test_root_serves_react_app(client, monkeypatch, tmp_path):
     assert res.status_code == 200
     assert "text/html" in res.headers["content-type"]
     assert "Apex ID" in res.text
+
+
+def test_fetch_creates_missing_cache_dir(monkeypatch, tmp_path):
+    cache_dir = tmp_path / "missing_cache"
+    assert not cache_dir.exists()
+
+    calls = []
+
+    class DummyResponse:
+        status_code = 200
+        headers = {}
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [{"ok": True}]
+
+    def fake_get(url, timeout=60):
+        calls.append(url)
+        return DummyResponse()
+
+    monkeypatch.setattr(api, "CACHE_DIR", str(cache_dir))
+    monkeypatch.setattr(api, "_last_fetch_time", 0.0)
+    monkeypatch.setattr(api.time, "sleep", lambda _: None)
+    monkeypatch.setattr(api.requests, "get", fake_get)
+
+    first = api.fetch("sessions?year=2024&session_name=Qualifying")
+    assert cache_dir.is_dir()
+    assert first == [{"ok": True}]
+    assert len(calls) == 1
+
+    second = api.fetch("sessions?year=2024&session_name=Qualifying")
+    assert second == [{"ok": True}]
+    assert len(calls) == 1
+
+
+def test_fetch_retries_on_429_and_raises_503(monkeypatch, tmp_path):
+    cache_dir = tmp_path / "retry_cache"
+    monkeypatch.setattr(api, "CACHE_DIR", str(cache_dir))
+    monkeypatch.setattr(api, "_last_fetch_time", 0.0)
+    sleeps = []
+    monkeypatch.setattr(api.time, "sleep", lambda s: sleeps.append(s))
+
+    attempts = {"count": 0}
+
+    class Response429:
+        status_code = 429
+        headers = {}
+
+    class ResponseOK:
+        status_code = 200
+        headers = {}
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [{"recovered": True}]
+
+    def fake_get_recover(url, timeout=60):
+        attempts["count"] += 1
+        if attempts["count"] < 3:
+            return Response429()
+        return ResponseOK()
+
+    monkeypatch.setattr(api.requests, "get", fake_get_recover)
+    result = api.fetch("laps?session_key=1&driver_number=1")
+    assert result == [{"recovered": True}]
+    assert attempts["count"] == 3
+    assert any(s > 0 for s in sleeps)
+
+    always_429 = {"count": 0}
+
+    def fake_get_fail(url, timeout=60):
+        always_429["count"] += 1
+        return Response429()
+
+    monkeypatch.setattr(api.requests, "get", fake_get_fail)
+    with pytest.raises(api.HTTPException) as exc_info:
+        api.fetch("laps?session_key=2&driver_number=1")
+    assert exc_info.value.status_code == 503
+    assert "OpenF1" in exc_info.value.detail
+    assert always_429["count"] == api.MAX_RETRIES
