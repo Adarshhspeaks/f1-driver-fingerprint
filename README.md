@@ -12,6 +12,11 @@ This project pairs a Python telemetry/ML pipeline (`f1_fingerprint.py` + FastAPI
 
 ## Screenshots
 
+### Home — Cinematic 3D Circuit Hero
+Full-screen hero with tilted 3D-style circuit built from real 2024 path data, chasing `VER`/`PER` cars with long trails, live telemetry ticker, scroll story, and mystery-lap teaser.
+
+![Home Cinematic Hero](docs/home.png)
+
 ### Broadcast Telemetry Replay
 Timing tower with path-based live gap, glowing circuit replay with overlapping marker separation and fading trails, and synced live HUD (`speed`, `gear`, `throttle`, discrete `ON`/`OFF` `brake`).
 
