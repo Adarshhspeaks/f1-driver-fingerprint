@@ -9,6 +9,8 @@ import ReplayControls from './ReplayControls.jsx'
 import Chart from './Chart.jsx'
 import SpeedDeltaChart from './SpeedDeltaChart.jsx'
 import Verdict from './Verdict.jsx'
+import YouVsAi from './YouVsAi.jsx'
+import ModelReport from './ModelReport.jsx'
 import HowItWorks from './HowItWorks.jsx'
 import { CODES, get } from './drivers.js'
 
@@ -168,6 +170,8 @@ export default function App() {
           </>
         )}
 
+        <YouVsAi races={races} />
+        <ModelReport />
         <HowItWorks />
       </main>
     </>
