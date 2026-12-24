@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Navbar from './Navbar.jsx'
 import Hero from './Hero.jsx'
 import RoundPicker from './RoundPicker.jsx'
@@ -12,9 +12,18 @@ import Verdict from './Verdict.jsx'
 import YouVsAi from './YouVsAi.jsx'
 import ModelReport from './ModelReport.jsx'
 import HowItWorks from './HowItWorks.jsx'
+import Skeleton from './Skeleton.jsx'
 import { CODES, get } from './drivers.js'
 
+const VALID_VIEWS = new Set(['home', 'replay', 'telemetry', 'you-vs-ai', 'model'])
+
+function readHashView() {
+  const raw = (window.location.hash || '').replace(/^#/, '').toLowerCase()
+  return VALID_VIEWS.has(raw) ? raw : 'home'
+}
+
 export default function App() {
+  const [view, setView] = useState(readHashView)
   const [races, setRaces] = useState([])
   const [race, setRace] = useState('')
   const [info, setInfo] = useState(null)
@@ -23,10 +32,27 @@ export default function App() {
   const [time, setTime] = useState(0)
   const [play, setPlay] = useState(false)
   const [speed, setSpeed] = useState(1)
-  const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [retryKey, setRetryKey] = useState(0)
   const fail = e => setError(e.message)
+
+  const navigate = useCallback(nextView => {
+    const target = VALID_VIEWS.has(nextView) ? nextView : 'home'
+    if (window.location.hash !== `#${target}`) {
+      window.location.hash = `#${target}`
+    }
+    setView(target)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [])
+
+  useEffect(() => {
+    const onHash = () => {
+      setView(readHashView())
+      window.scrollTo({ top: 0, behavior: 'auto' })
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
 
   useEffect(() => {
     get('/api/races').then(r => { setRaces(r); setRace(prev => prev || r[0]) }).catch(fail)
@@ -45,7 +71,7 @@ export default function App() {
   useEffect(() => {
     if (!info) return
     let on = true
-    setLaps(null); setTime(0); setPlay(false); setShow(false); setError('')
+    setLaps(null); setTime(0); setPlay(false); setError('')
     if (CODES.some(d => !info[d].length)) { setError('No quick laps for one driver in this race'); return }
     Promise.all(CODES.map(d => get(`/api/lap/${encodeURIComponent(info.race)}/${d}/${pick[d]}`)))
       .then(([VER, PER]) => on && setLaps({ VER, PER }))
@@ -73,7 +99,7 @@ export default function App() {
   }, [play, speed, end])
 
   useEffect(() => {
-    if (!laps) return
+    if (!laps || (view !== 'replay' && view !== 'telemetry')) return
     const onKeyDown = e => {
       if (e.code !== 'Space') return
       const tag = e.target?.tagName
@@ -84,75 +110,46 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [laps])
+  }, [laps, view])
 
-  useEffect(() => {
-    const els = document.querySelectorAll('.reveal')
-    if (!els.length) return
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (reduced || !('IntersectionObserver' in window)) {
-      els.forEach(el => el.classList.add('is-visible'))
-      return
-    }
-    const io = new IntersectionObserver(
-      entries => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible')
-            io.unobserve(entry.target)
-          }
-        }
-      },
-      { threshold: 0.1 }
-    )
-    els.forEach(el => io.observe(el))
-    return () => io.disconnect()
-  }, [laps])
+  const renderError = () => (
+    <div className="error-panel" role="alert">
+      <p>{error}</p>
+      <button type="button" className="btn-primary sm" onClick={() => { setError(''); setRetryKey(k => k + 1) }}>
+        Retry
+      </button>
+    </div>
+  )
 
   return (
-    <>
-      <Navbar />
-      <Hero trackPath={laps?.VER?.path} circuit={race} />
-      <main id="lab">
-        <RoundPicker
-          races={races}
-          race={race}
-          onSelectRace={r => { if (r !== race) { setInfo(null); setRace(r) } }}
-          info={info}
-          pick={pick}
-          onSelectLap={(d, i) => setPick(p => ({ ...p, [d]: i }))}
-        />
+    <div className="app-shell">
+      <Navbar view={view} onNavigate={navigate} />
 
-        {error ? (
-          <div className="card error-card" role="alert">
-            <p>{error}</p>
-            <button
-              type="button"
-              className="btn compact"
-              onClick={() => { setError(''); setRetryKey(k => k + 1) }}
-            >
-              Retry
-            </button>
-          </div>
-        ) : !laps ? (
-          <p className="card">Loading telemetry…</p>
-        ) : (
-          <>
-            <section className="broadcast-shell reveal" aria-label="Broadcast telemetry dashboard">
-              <div className="broadcast-grid">
+      {view === 'home' && (
+        <Hero laps={laps} circuit={race} onEnterReplay={() => navigate('replay')} />
+      )}
+
+      {view === 'replay' && (
+        <main className="view-replay view-enter" aria-label="Replay dashboard">
+          <RoundPicker
+            races={races}
+            race={race}
+            onSelectRace={r => { if (r !== race) { setInfo(null); setRace(r) } }}
+            info={info}
+            pick={pick}
+            onSelectLap={(d, i) => setPick(p => ({ ...p, [d]: i }))}
+          />
+          {error ? renderError() : !laps ? (
+            <Skeleton variant="replay" />
+          ) : (
+            <section className="replay-shell" aria-label="Broadcast telemetry replay">
+              <div className="replay-grid">
                 <TimingTower info={info} pick={pick} laps={laps} time={time} play={play} />
-
-                <section className="panel track-panel" aria-label="Circuit map">
-                  <div className="panel-head">
-                    <span className="panel-title">{info?.race || 'Circuit'} · Track Replay</span>
-                    <span className="panel-sub">{speed}x</span>
-                  </div>
+                <div className="surface-panel track-panel">
                   <Track laps={laps} time={time} />
-                </section>
-
+                </div>
                 <Hud laps={laps} time={time} />
               </div>
-
               <ReplayControls
                 play={play}
                 onTogglePlay={() => setPlay(p => !p)}
@@ -161,29 +158,61 @@ export default function App() {
                 onScrub={val => setTime(val)}
                 speed={speed}
                 onSpeedChange={setSpeed}
-                showVerdict={show}
-                onToggleVerdict={() => setShow(s => !s)}
+                onOpenVerdict={() => navigate('telemetry')}
               />
             </section>
+          )}
+        </main>
+      )}
 
-            {show && <Verdict laps={laps} />}
+      {view === 'telemetry' && (
+        <main className="view-page view-enter" aria-label="Telemetry and AI Verdict">
+          <div className="page-head">
+            <p className="eyebrow">Telemetry Analysis &amp; Prediction</p>
+            <h2>{race || 'Circuit'} · Deep Dive</h2>
+          </div>
 
-            <div className="grid reveal">
-              {['speed', 'throttle', 'brake', 'gear'].map(n => (
-                <Chart key={n} name={n} laps={laps} time={time} onSeek={t => setTime(t)} />
-              ))}
-            </div>
+          <RoundPicker
+            races={races}
+            race={race}
+            onSelectRace={r => { if (r !== race) { setInfo(null); setRace(r) } }}
+            info={info}
+            pick={pick}
+            onSelectLap={(d, i) => setPick(p => ({ ...p, [d]: i }))}
+          />
 
-            <div className="reveal">
+          {error ? renderError() : !laps ? (
+            <Skeleton variant="cards" />
+          ) : (
+            <>
+              <Verdict laps={laps} />
+              <div className="charts-grid">
+                {['speed', 'throttle', 'brake', 'gear'].map(n => (
+                  <Chart key={n} name={n} laps={laps} time={time} onSeek={t => setTime(t)} />
+                ))}
+              </div>
               <SpeedDeltaChart laps={laps} time={time} onSeek={t => setTime(t)} />
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </main>
+      )}
 
-        <YouVsAi races={races} />
-        <ModelReport />
-        <HowItWorks />
-      </main>
-    </>
+      {view === 'you-vs-ai' && (
+        <main className="view-page view-enter" aria-label="You vs AI game">
+          {error ? renderError() : !races.length ? (
+            <Skeleton variant="cards" />
+          ) : (
+            <YouVsAi races={races} />
+          )}
+        </main>
+      )}
+
+      {view === 'model' && (
+        <main className="view-page view-enter" aria-label="Model report and methodology">
+          <ModelReport />
+          <HowItWorks />
+        </main>
+      )}
+    </div>
   )
 }
