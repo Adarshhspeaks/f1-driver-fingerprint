@@ -1,4 +1,4 @@
-import json, os, time
+import json, os, threading, time
 from functools import lru_cache
 
 import pandas as pd
@@ -11,24 +11,67 @@ from sklearn.ensemble import RandomForestClassifier
 API = "https://api.openf1.org/v1/"
 NUMBERS = {"VER": 1, "PER": 11}
 DIST_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "dist")
+CACHE_DIR = "cache"
+MIN_REQUEST_INTERVAL = 2.1  # <= ~28.5/min and < 3/sec
+MAX_RETRIES = 5
+_fetch_lock = threading.Lock()
+_last_fetch_time = 0.0
 app = FastAPI()
 data = pd.read_csv("laps.csv")
 features = [c for c in data.columns if c not in ("driver", "race")]
 
 
 def fetch(query):
-    """Same cache as f1_fingerprint.py, so most data is already on disk."""
-    path = os.path.join("cache", "".join(c if c.isalnum() else "_" for c in query) + ".json")
+    """Cached OpenF1 fetch with directory creation, rate limiting, and 429 retries."""
+    global _last_fetch_time
+    path = os.path.join(CACHE_DIR, "".join(c if c.isalnum() else "_" for c in query) + ".json")
     if os.path.exists(path):
         with open(path) as f:
             return json.load(f)
-    time.sleep(2.1)
-    response = requests.get(API + query, timeout=60)
-    response.raise_for_status()
-    result = response.json()
-    with open(path, "w") as f:
-        json.dump(result, f)
-    return result
+
+    with _fetch_lock:
+        if os.path.exists(path):
+            with open(path) as f:
+                return json.load(f)
+
+        last_error = None
+        for attempt in range(MAX_RETRIES):
+            wait = MIN_REQUEST_INTERVAL - (time.monotonic() - _last_fetch_time)
+            if wait > 0:
+                time.sleep(wait)
+            try:
+                _last_fetch_time = time.monotonic()
+                response = requests.get(API + query, timeout=60)
+            except requests.RequestException as exc:
+                last_error = exc
+                time.sleep(min(30.0, 2.0 ** attempt))
+                continue
+
+            if response.status_code == 429:
+                last_error = f"HTTP 429 (attempt {attempt + 1}/{MAX_RETRIES})"
+                retry_after = response.headers.get("Retry-After")
+                if retry_after and retry_after.isdigit():
+                    time.sleep(min(30.0, float(retry_after)))
+                else:
+                    time.sleep(min(30.0, 2.0 ** attempt))
+                continue
+
+            try:
+                response.raise_for_status()
+                result = response.json()
+            except (requests.RequestException, ValueError) as exc:
+                last_error = exc
+                break
+
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            with open(path, "w") as f:
+                json.dump(result, f)
+            return result
+
+    raise HTTPException(
+        status_code=503,
+        detail=f"Upstream OpenF1 telemetry API is temporarily unavailable ({last_error}). Please try again.",
+    )
 
 
 def stamp(values):
