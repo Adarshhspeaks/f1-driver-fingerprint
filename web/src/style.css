@@ -534,6 +534,47 @@ select {
 .delta-lead { color: var(--green); }
 .delta-gap { color: #ff8b8b; }
 
+.live-gap-box {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.live-gap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.live-gap-head small {
+  font-size: 9px;
+  opacity: 0.75;
+}
+
+.live-gap-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.gap-leader {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.live-gap-value b {
+  font-size: 20px;
+  color: #fff;
+}
+
 /* Track Stage */
 .track-panel {
   background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.025), transparent 72%);
@@ -721,7 +762,26 @@ select {
 }
 
 .pedal-fill.throttle { background: var(--green); }
-.pedal-fill.brake { background: var(--red); }
+.pedal-fill.brake { background: var(--red); transition: none; }
+
+.brake-badge {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+
+.brake-badge.is-on {
+  background: var(--red);
+  color: #fff;
+}
+
+.brake-badge.is-off {
+  background: #1d212b;
+  color: var(--muted);
+}
 
 /* Replay Controls */
 .replay-controls {
@@ -844,11 +904,121 @@ select {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
 }
 
-.chart { width: 100%; height: 140px; }
-.chart polyline, .chart line {
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.chart-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.chart-title-wrap h3 { margin: 0; }
+
+.chart-unit {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-inspect-t {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #cfd5e3;
+}
+
+.legend-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.legend-item b {
+  font-size: 14px;
+  color: #fff;
+}
+
+.delta-readout {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.chart {
+  width: 100%;
+  height: 175px;
+  cursor: crosshair;
+  display: block;
+}
+
+.delta-chart { height: 190px; }
+
+.chart-trace {
   fill: none;
   stroke-linejoin: round;
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-grid-line {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-zero-line {
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-axis-text {
+  fill: var(--muted);
+  font-size: 11px;
+  font-family: 'Barlow', sans-serif;
+}
+
+.chart-cursor {
+  stroke: #ffffff;
   stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-hover-cursor {
+  stroke: rgba(255, 45, 45, 0.85);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
   vector-effect: non-scaling-stroke;
 }
 

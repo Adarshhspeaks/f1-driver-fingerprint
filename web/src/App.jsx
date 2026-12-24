@@ -7,6 +7,7 @@ import Track from './Track.jsx'
 import Hud from './Hud.jsx'
 import ReplayControls from './ReplayControls.jsx'
 import Chart from './Chart.jsx'
+import SpeedDeltaChart from './SpeedDeltaChart.jsx'
 import Verdict from './Verdict.jsx'
 import HowItWorks from './HowItWorks.jsx'
 import { CODES, get } from './drivers.js'
@@ -157,8 +158,12 @@ export default function App() {
 
             <div className="grid reveal">
               {['speed', 'throttle', 'brake', 'gear'].map(n => (
-                <Chart key={n} name={n} laps={laps} time={time} />
+                <Chart key={n} name={n} laps={laps} time={time} onSeek={t => setTime(t)} />
               ))}
+            </div>
+
+            <div className="reveal">
+              <SpeedDeltaChart laps={laps} time={time} onSeek={t => setTime(t)} />
             </div>
           </>
         )}
