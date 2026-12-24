@@ -75,6 +75,28 @@ def predictions(race):
                 for p, name in zip(probs, rows.driver) if name == d] for d in NUMBERS}
 
 
+@lru_cache
+def feature_comparison(race):
+    """Centred features for this race's laps and training-race averages per driver."""
+    centred = data[features] - data.groupby("race")[features].transform("mean")
+    train = data.race != race
+    train_avg = {
+        d: {f: float(v) for f, v in centred[train & (data.driver == d)][features].mean().items()}
+        for d in NUMBERS
+    }
+    race_rows = centred[~train][features]
+    race_drivers = data.loc[~train, "driver"]
+    laps_by_driver = {
+        d: [
+            {f: float(v) for f, v in row.items()}
+            for (_, row), name in zip(race_rows.iterrows(), race_drivers)
+            if name == d
+        ]
+        for d in NUMBERS
+    }
+    return {"train_avg": train_avg, "laps": laps_by_driver}
+
+
 @app.get("/")
 def home():
     return FileResponse("index.html")
@@ -109,4 +131,8 @@ def lap(race: str, driver: str, i: int):
         "brake": tel.brake.tolist(), "gear": tel.n_gear.tolist(),
         "path": [[s, p["x"], p["y"]] for s, p in zip(seconds(stamp([p["date"] for p in path])), path)],
         "guess": predictions(race)[driver][i],
+        "features": {
+            "lap": feature_comparison(race)["laps"][driver][i],
+            "train_avg": feature_comparison(race)["train_avg"],
+        },
     }
