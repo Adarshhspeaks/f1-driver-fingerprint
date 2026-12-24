@@ -86,12 +86,11 @@ h1, h2, h3, h4, b, strong, .eyebrow, .nav-brand, .panel-title, .btn-primary, .bt
 
 .nav-brand span { color: var(--red); }
 
-.brand-mark {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  background: var(--red);
-  transform: skewX(-14deg);
+.brand-logo {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
 }
 
 .nav-tabs {

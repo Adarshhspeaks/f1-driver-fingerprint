@@ -15,7 +15,7 @@ export default function Navbar({ view, onNavigate }) {
           href="#home"
           onClick={e => { e.preventDefault(); onNavigate('home') }}
         >
-          <span className="brand-mark" aria-hidden="true" />
+          <img src="/favicon.svg" alt="" width="26" height="26" className="brand-logo" />
           APEX <span>ID</span>
         </a>
 
