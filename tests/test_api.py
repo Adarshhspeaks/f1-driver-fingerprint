@@ -157,7 +157,10 @@ def test_unknown_api_route_returns_404(client):
     assert res.status_code == 404
 
 
-def test_root_serves_react_app(client):
+def test_root_serves_react_app(client, monkeypatch, tmp_path):
+    (tmp_path / "index.html").write_text("<!doctype html><title>Apex ID</title>", encoding="utf-8")
+    monkeypatch.setattr(api, "DIST_DIR", str(tmp_path))
+
     res = client.get("/")
     assert res.status_code == 200
     assert "text/html" in res.headers["content-type"]
