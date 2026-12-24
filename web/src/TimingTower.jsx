@@ -29,9 +29,9 @@ export default function TimingTower({ info, pick, laps, time, play }) {
   const fastest = rows[0]?.lapTime ?? 0
 
   return (
-    <aside className="panel timing-tower" aria-label="Timing tower">
+    <aside className="surface-panel timing-tower" aria-label="Timing tower">
       <div className="panel-head">
-        <span className="panel-title">Timing Tower</span>
+        <span className="panel-title">Timing</span>
         <span className={`live-pill ${play ? 'is-live' : ''}`}>
           <i />
           {play ? 'REPLAY' : 'PAUSED'}
@@ -39,19 +39,18 @@ export default function TimingTower({ info, pick, laps, time, play }) {
       </div>
 
       <div className="tower-clock">
-        <span>REPLAY CLOCK</span>
+        <span>Clock</span>
         <b>{formatClock(time)}</b>
       </div>
 
       <div className="live-gap-box">
         <div className="live-gap-head">
-          <span>LIVE TRACK GAP</span>
-          <small>FROM PATH</small>
+          <span>Live Track Gap</span>
         </div>
         {live.leader ? (
           <div className="live-gap-value">
             <span className="gap-leader" style={{ color: DRIVERS[live.leader].color }}>
-              {live.leader} AHEAD
+              {live.leader} ahead
             </span>
             <b>+{live.gap.toFixed(3)}s</b>
           </div>
@@ -75,7 +74,7 @@ export default function TimingTower({ info, pick, laps, time, play }) {
               <div className="tower-driver">
                 <div className="tower-driver-top">
                   <strong>{row.code}</strong>
-                  <span className="tower-lap">LAP {row.lapNumber}</span>
+                  <span className="tower-lap">L{row.lapNumber}</span>
                 </div>
                 <div className="tower-name">{row.name}</div>
                 <div className="tower-progress">
@@ -87,11 +86,11 @@ export default function TimingTower({ info, pick, laps, time, play }) {
                 <span className={idx === 0 ? 'delta-lead' : 'delta-gap'}>
                   {finished
                     ? idx === 0
-                      ? 'FIN · BEST'
-                      : `FIN · +${finalDelta.toFixed(3)}s`
+                      ? 'FIN'
+                      : `+${finalDelta.toFixed(3)}s`
                     : idx === 0
-                      ? 'LAP BEST'
-                      : `LAP +${finalDelta.toFixed(3)}s`}
+                      ? 'BEST'
+                      : `+${finalDelta.toFixed(3)}s`}
                 </span>
               </div>
             </div>

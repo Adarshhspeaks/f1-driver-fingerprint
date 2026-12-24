@@ -3,11 +3,6 @@ import { CODES, DRIVERS } from './drivers.js'
 export default function RoundPicker({ races, race, onSelectRace, info, pick, onSelectLap }) {
   return (
     <div className="session-bar">
-      <div className="round-strip-head">
-        <span className="round-strip-label">2024 CHAMPIONSHIP ROUNDS</span>
-        <span className="round-strip-count">{races.length} CIRCUITS</span>
-      </div>
-
       <div className="round-strip" role="listbox" aria-label="Select Grand Prix circuit">
         {races.map((r, idx) => {
           const active = r === race
@@ -39,7 +34,7 @@ export default function RoundPicker({ races, race, onSelectRace, info, pick, onS
               >
                 {info[d].map((l, i) => (
                   <option key={i} value={i}>
-                    Lap {l.number} · {l.time.toFixed(3)}s
+                    L{l.number} · {l.time.toFixed(3)}s
                   </option>
                 ))}
               </select>

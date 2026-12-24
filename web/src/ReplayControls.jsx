@@ -10,8 +10,7 @@ export default function ReplayControls({
   onScrub,
   speed,
   onSpeedChange,
-  showVerdict,
-  onToggleVerdict,
+  onOpenVerdict,
 }) {
   const progress = end > 0 ? Math.min(100, (time / end) * 100) : 0
 
@@ -34,7 +33,6 @@ export default function ReplayControls({
           </svg>
         )}
         <span>{play ? 'Pause' : 'Play'}</span>
-        <kbd>SPACE</kbd>
       </button>
 
       <div className="scrub-wrap">
@@ -70,10 +68,10 @@ export default function ReplayControls({
 
       <button
         type="button"
-        className={`btn ghost compact ${showVerdict ? 'is-active' : ''}`}
-        onClick={onToggleVerdict}
+        className="btn-ghost-sm"
+        onClick={onOpenVerdict}
       >
-        {showVerdict ? 'Hide AI' : 'Ask AI'}
+        AI Verdict →
       </button>
     </div>
   )

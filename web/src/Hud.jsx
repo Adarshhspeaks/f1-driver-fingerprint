@@ -1,11 +1,58 @@
 import { CODES, DRIVERS } from './drivers.js'
 import { sampleTelemetry } from './telemetry.js'
 
+const MAX_SPEED = 350
+
+function SpeedDial({ speed, color, gear }) {
+  const frac = Math.max(0, Math.min(1, speed / MAX_SPEED))
+  const r = 46
+  const circ = 2 * Math.PI * r
+  const arcLen = circ * 0.72
+  const dashOffset = arcLen * (1 - frac)
+
+  return (
+    <div className="speed-dial">
+      <svg viewBox="0 0 120 108" className="dial-svg" aria-hidden="true">
+        <circle
+          cx="60"
+          cy="60"
+          r={r}
+          fill="none"
+          stroke="rgba(255,255,255,0.09)"
+          strokeWidth="9"
+          strokeDasharray={`${arcLen} ${circ}`}
+          strokeLinecap="round"
+          transform="rotate(140 60 60)"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="9"
+          strokeDasharray={`${arcLen} ${circ}`}
+          strokeDashoffset={dashOffset}
+          strokeLinecap="round"
+          transform="rotate(140 60 60)"
+        />
+      </svg>
+      <div className="dial-center">
+        <b>{speed}</b>
+        <span>KM/H</span>
+      </div>
+      <div className="dial-gear">
+        G{gear > 0 ? gear : 'N'}
+      </div>
+    </div>
+  )
+}
+
 export default function Hud({ laps, time }) {
   return (
-    <aside className="panel hud-panel" aria-label="Live telemetry HUD">
+    <aside className="surface-panel hud-panel" aria-label="Live telemetry HUD">
       <div className="panel-head">
-        <span className="panel-title">Live Telemetry</span>
+        <span className="panel-title">Telemetry HUD</span>
         <span className="panel-sub">SYNCED</span>
       </div>
 
@@ -18,21 +65,12 @@ export default function Hud({ laps, time }) {
               <div className="hud-card-head">
                 <div className="hud-driver">
                   <span className="driver-stripe" style={{ background: driver.color }} />
-                  <div>
-                    <strong>{code}</strong>
-                    <small>{driver.name}</small>
-                  </div>
-                </div>
-                <div className="gear-box" title="Current gear">
-                  <span>GEAR</span>
-                  <b>{tel.gear > 0 ? tel.gear : 'N'}</b>
+                  <strong>{code}</strong>
+                  <small>{driver.name}</small>
                 </div>
               </div>
 
-              <div className="speed-readout">
-                <b>{tel.speed}</b>
-                <span>KM/H</span>
-              </div>
+              <SpeedDial speed={tel.speed} color={driver.color} gear={tel.gear} />
 
               <div className="pedal-group">
                 <div className="pedal-row">
@@ -41,10 +79,7 @@ export default function Hud({ laps, time }) {
                     <b>{tel.throttle}%</b>
                   </div>
                   <div className="pedal-track">
-                    <i
-                      className="pedal-fill throttle"
-                      style={{ width: `${tel.throttle}%` }}
-                    />
+                    <i className="pedal-fill throttle" style={{ width: `${tel.throttle}%` }} />
                   </div>
                 </div>
 
@@ -56,10 +91,7 @@ export default function Hud({ laps, time }) {
                     </span>
                   </div>
                   <div className="pedal-track">
-                    <i
-                      className={`pedal-fill brake ${tel.brake ? 'is-on' : ''}`}
-                      style={{ width: tel.brake ? '100%' : '0%' }}
-                    />
+                    <i className="pedal-fill brake" style={{ width: tel.brake ? '100%' : '0%' }} />
                   </div>
                 </div>
               </div>
