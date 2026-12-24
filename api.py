@@ -5,10 +5,12 @@ import pandas as pd
 import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sklearn.ensemble import RandomForestClassifier
 
 API = "https://api.openf1.org/v1/"
 NUMBERS = {"VER": 1, "PER": 11}
+DIST_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "dist")
 app = FastAPI()
 data = pd.read_csv("laps.csv")
 features = [c for c in data.columns if c not in ("driver", "race")]
@@ -99,7 +101,10 @@ def feature_comparison(race):
 
 @app.get("/")
 def home():
-    return FileResponse("index.html")
+    index_path = os.path.join(DIST_DIR, "index.html")
+    if not os.path.isfile(index_path):
+        raise HTTPException(503, "Frontend build not found. Run 'npm run build' in web/.")
+    return FileResponse(index_path)
 
 
 @app.get("/api/races")
@@ -136,3 +141,22 @@ def lap(race: str, driver: str, i: int):
             "train_avg": feature_comparison(race)["train_avg"],
         },
     }
+
+
+_assets_dir = os.path.join(DIST_DIR, "assets")
+if os.path.isdir(_assets_dir):
+    app.mount("/assets", StaticFiles(directory=_assets_dir), name="assets")
+
+
+@app.get("/{full_path:path}")
+def spa_fallback(full_path: str):
+    if full_path == "api" or full_path.startswith("api/"):
+        raise HTTPException(404, "Not found")
+    dist_real = os.path.realpath(DIST_DIR)
+    candidate = os.path.realpath(os.path.join(dist_real, full_path))
+    if candidate.startswith(dist_real + os.sep) and os.path.isfile(candidate):
+        return FileResponse(candidate)
+    index_path = os.path.join(DIST_DIR, "index.html")
+    if os.path.isfile(index_path):
+        return FileResponse(index_path)
+    raise HTTPException(404, "Not found")
