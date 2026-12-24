@@ -1,7 +1,18 @@
+import { useMemo } from 'react'
 import { CODES, DRIVERS } from './drivers.js'
-import { formatClock, formatLapTime } from './telemetry.js'
+import { buildDistanceProfile, computeLiveGap, formatClock, formatLapTime } from './telemetry.js'
 
 export default function TimingTower({ info, pick, laps, time, play }) {
+  const profiles = useMemo(
+    () => ({
+      VER: buildDistanceProfile(laps.VER.path),
+      PER: buildDistanceProfile(laps.PER.path),
+    }),
+    [laps]
+  )
+
+  const live = computeLiveGap(profiles, laps, time)
+
   const rows = CODES.map(d => {
     const meta = info?.[d]?.[pick[d]]
     const lapTime = meta?.time ?? laps[d].duration
@@ -23,18 +34,38 @@ export default function TimingTower({ info, pick, laps, time, play }) {
         <span className="panel-title">Timing Tower</span>
         <span className={`live-pill ${play ? 'is-live' : ''}`}>
           <i />
-          {play ? 'LIVE' : 'HOLD'}
+          {play ? 'REPLAY' : 'PAUSED'}
         </span>
       </div>
 
       <div className="tower-clock">
-        <span>SESSION CLOCK</span>
+        <span>REPLAY CLOCK</span>
         <b>{formatClock(time)}</b>
+      </div>
+
+      <div className="live-gap-box">
+        <div className="live-gap-head">
+          <span>LIVE TRACK GAP</span>
+          <small>FROM PATH</small>
+        </div>
+        {live.leader ? (
+          <div className="live-gap-value">
+            <span className="gap-leader" style={{ color: DRIVERS[live.leader].color }}>
+              {live.leader} AHEAD
+            </span>
+            <b>+{live.gap.toFixed(3)}s</b>
+          </div>
+        ) : (
+          <div className="live-gap-value">
+            <span>—</span>
+            <b>0.000s</b>
+          </div>
+        )}
       </div>
 
       <div className="tower-list">
         {rows.map((row, idx) => {
-          const delta = row.lapTime - fastest
+          const finalDelta = row.lapTime - fastest
           const pct = Math.min(100, (time / row.duration) * 100)
           const finished = time >= row.duration
           return (
@@ -54,7 +85,13 @@ export default function TimingTower({ info, pick, laps, time, play }) {
               <div className="tower-times">
                 <b>{formatLapTime(row.lapTime)}</b>
                 <span className={idx === 0 ? 'delta-lead' : 'delta-gap'}>
-                  {finished ? 'FIN' : idx === 0 ? 'FASTEST' : `+${delta.toFixed(3)}s`}
+                  {finished
+                    ? idx === 0
+                      ? 'FIN · BEST'
+                      : `FIN · +${finalDelta.toFixed(3)}s`
+                    : idx === 0
+                      ? 'LAP BEST'
+                      : `LAP +${finalDelta.toFixed(3)}s`}
                 </span>
               </div>
             </div>
