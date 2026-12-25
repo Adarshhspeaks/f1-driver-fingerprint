@@ -135,17 +135,6 @@ h1, h2, h3, h4, b, strong, .eyebrow, .nav-brand, .panel-title, .btn-primary, .bt
   border-radius: 2px;
 }
 
-.nav-gh {
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: color 0.15s ease;
-}
-
-.nav-gh:hover { color: #fff; }
-
 /* Shared Type & Buttons */
 .eyebrow {
   margin: 0 0 10px;
@@ -1274,7 +1263,6 @@ select {
 @media (max-width: 640px) {
   .nav-inner { padding: 0 12px; gap: 10px; }
   .nav-brand { font-size: 19px; }
-  .nav-gh { display: none; }
   .nav-tab { padding: 7px 10px; font-size: 15px; }
   .view-page { padding: 20px 14px 48px; }
   .cine-container { padding: 0 14px; }

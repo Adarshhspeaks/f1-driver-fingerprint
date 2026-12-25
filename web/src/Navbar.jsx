@@ -32,15 +32,6 @@ export default function Navbar({ view, onNavigate }) {
             </a>
           ))}
         </nav>
-
-        <a
-          className="nav-gh"
-          href="https://github.com/Adarshhspeaks/f1-driver-fingerprint"
-          target="_blank"
-          rel="noreferrer"
-        >
-          GitHub ↗
-        </a>
       </div>
     </header>
   )
