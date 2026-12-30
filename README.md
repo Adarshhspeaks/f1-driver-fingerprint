@@ -10,6 +10,8 @@ Can a machine learning model tell Max Verstappen (`VER`) from Sergio Pérez (`PE
 
 This project pairs a Python telemetry/ML pipeline (`f1_fingerprint.py` + FastAPI `api.py`) with a broadcast-style React replay dashboard (`web/`).
 
+![Broadcast Telemetry Replay demo showing Verstappen and Pérez racing around Sakhir with live timing gap, radial speed dials, gear, throttle and brake telemetry, followed by the AI driver fingerprint verdict and feature comparison](docs/demo.gif)
+
 ## Screenshots
 
 ### Home — Cinematic 3D Circuit Hero
